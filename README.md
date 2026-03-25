@@ -41,61 +41,68 @@ BumpAnim.Priority = Enum.AnimationPriority.Action2
 local CAS = game:GetService("ContextActionService")
 
 local WeaponList = {
-    [1] = '--',
-	[2] = 'CONDUCTOR',
-	[3] = 'FULL APPROACH',
-	[4] = 'GUARDIAN',
-	[5] = 'HYBRID SERVE',
-	[6] = 'IRON WALL',
-	[7] = 'PERFECT TOSS',
-	[8] = 'POWERFUL',
-	[9] = 'QUICK STEP',
-	[10] = 'RICOCHET',
-	[11] = 'SAFEGUARD',
-	[12] = 'SOFT TOUCH',
-	[13] = 'BLOCK BREAKER',
-	[14] = 'BOOM JUMP',
-	[15] = 'FLOAT',
-	[16] = 'IMMOVABLE',
-    [17] = 'KING SERVE',
-	[18] = 'MINUS TEMPO',
-    [19] = 'QUICK REFLEX',
-    [20] = 'RECEIVE BREAK',
-    [21] = 'SKY SERVE',
-    [22] = 'FLEXIBLE',
-    [23] = 'ACE',
-    [24] = 'TORQUE'
+    [1] = 'HYBRID SERVE',
+	[2] = 'IRON WALL',
+	[3] = 'SAFEGUARD',
+	[4] = 'QUICK STEP',
+	[5] = 'EASY RECEIVE',
+	[6] = 'ANALYTIC',
+	[7] = 'SWIFT RECOVERY',
+	[8] = 'CONDUCTOR',
+	[9] = 'POWERFUL',
+	[10] = 'FLOAT',
+	[11] = 'PERFECT TOSS',
+	[12] = 'ALTRUIST',
+	[13] = 'SECOND WIND',
+	[14] = 'SOFT TOUCH',
+	[15] = 'GUARDIAN',
+	[16] = 'SYNCHRO',
+    [17] = 'SWAY',
+	[18] = 'PROUD SAVE',
+    [19] = 'CLUTCH',
+    [20] = 'DIVER',
+    [21] = 'RALLY',
+    [22] = 'GAMER',
+    [23] = 'FLEXIBLE',
+    [24] = 'TAROT',
+    [25] = 'FLASH',
+    [26] = 'RECEIVE BREAK',
+    [27] = 'VORTEX',
+    [28] = 'PRECISION',
+    [29] = 'QUICK REFLEX',
+    [30] = 'OWL',
+    [31] = 'STOP SET',
+    [32] = 'DOMINATION'
 }
 local HeightList = {
-    [1] = '--',
-    [2] = "5'0",
-    [3] = "5'1",
-    [4] = "5'2",
-    [5] = "5'3",
-    [6] = "5'4",
-    [7] = "5'5",
-    [8] = "5'6",
-    [9] = "5'7",
-    [10] = "5'8",
-    [11] = "5'9",
-    [12] = "5'10",
-    [13] = "5'11",
-    [14] = "6'0",
-    [15] = "6'1",
-    [16] = "6'2",
-    [17] = "6'3",
-    [18] = "6'4",
-    [19] = "6'5",
-    [20] = "6'6",
-    [21] = "6'7",
-    [22] = "6'8",
-    [23] = "6'9",
-    [24] = "6'10",
-    [25] = "6'11",
-    [26] = "7'0"
+    [1] = "5'0",
+    [2] = "5'1",
+    [3] = "5'2",
+    [4] = "5'3",
+    [5] = "5'4",
+    [6] = "5'5",
+    [7] = "5'6",
+    [8] = "5'7",
+    [9] = "5'8",
+    [10] = "5'9",
+    [11] = "5'10",
+    [12] = "5'11",
+    [13] = "6'0",
+    [14] = "6'1",
+    [15] = "6'2",
+    [16] = "6'3",
+    [17] = "6'4",
+    [18] = "6'5",
+    [19] = "6'6",
+    [20] = "6'7",
+    [21] = "6'8",
+    [22] = "6'9",
+    [23] = "6'10",
+    [24] = "6'11",
+    [25] = "7'0"
 }
 local FlowTypeList = {
-    [1] = '--',
+    [1] = 'COOLDOWN',
     [2] = 'RECHITBOX',
     [3] = 'AERIALHITBOX',
     [4] = 'JUMPHEIGHT',
@@ -963,7 +970,7 @@ function UpdateDropdown(DropdownValue, tablee)
 end
 Sections.FirstWeapon:AddDropdown('FirstWeaponsDropdown', {
     Values = WeaponList,
-    Default = 1,
+    Default = {},
     Multi = true,
     Text = 'Weapons',
     Tooltip = 'Choose wanted first weapons',
@@ -975,7 +982,7 @@ Sections.FirstWeapon:AddDropdown('FirstWeaponsDropdown', {
 
 Sections.SecondWeapon:AddDropdown('SecondWeaponsDropdown', {
     Values = WeaponList,
-    Default = 1,
+    Default = {},
     Multi = true,
     Text = 'Weapons',
     Tooltip = 'Choose wanted second weapons',
@@ -987,7 +994,7 @@ Sections.SecondWeapon:AddDropdown('SecondWeaponsDropdown', {
 
 Sections.HeightTab:AddDropdown('HeightsDropdown', {
     Values = HeightList,
-    Default = 1,
+    Default = {},
     Multi = true,
     Text = 'Heights',
     Tooltip = 'Choose wanted Heights',
@@ -998,7 +1005,7 @@ Sections.HeightTab:AddDropdown('HeightsDropdown', {
 })
 Sections.FlowTab:AddDropdown('FlowTypeDropdown', {
     Values = FlowTypeList,
-    Default = 1,
+    Default = {},
     Multi = true,
     Text = 'Flow Type',
     Tooltip = 'Choose flow type',
@@ -1034,11 +1041,11 @@ Sections.Info:AddToggle('InfYenToggle', {
             }
             game:GetService("ReplicatedStorage"):WaitForChild("RSPackageFolder"):WaitForChild("Remotes"):WaitForChild("Functions"):WaitForChild("CustomCalloutsEdit"):FireServer(unpack(args))
             while getgenv().InfYen do task.wait()
-                if (getgenv().HeightSpin or getgenv().FirstWeaponSpin or getgenv().SecondWeaponSpin or getgenv().FlowSpin) and (tonumber(YenValue) < 1500 or tonumber(YenValue) <= getgenv().KeepMoney) then
+                if getgenv().AutoSpin and (tonumber(YenValue) < 2500 or tonumber(YenValue) <= getgenv().KeepMoney) then
                     queueteleport("loadstring(game:HttpGet('https://raw.githubusercontent.com/vevogy/vvvoo/refs/heads/main/README.md'))()")
                     if #game.Players:GetPlayers() <= 1 then
                         MyPlayer:Kick('\nRejoining...')
-                        wait()
+                        wait()  
                         TeleportService:Teleport(game.PlaceId, MyPlayer)
                     else
                         TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, MyPlayer)
@@ -1070,12 +1077,12 @@ Sections.Info:AddSlider('KeepMoneySlider', {
 
 function AutoSpin()
     local timeout = 0
-    while not Options.FirstWeaponsDropdown and timeout < 50 do
+    while not Options.FirstWeaponsDropdown and not Options.SecondWeaponsDropdown and not Options.FlowTypeDropdown and not Options.HeightsDropdown and timeout < 50 do
         task.wait(0.1)
         timeout = timeout + 1
     end
 
-    if not Options.FirstWeaponsDropdown then
+    if not Options.FirstWeaponsDropdown and not Options.SecondWeaponsDropdown and not Options.FlowTypeDropdown and not Options.HeightsDropdown then
         Library:Notify("Critical Error: Dropdowns failed to load!")
         return
     end
@@ -1098,7 +1105,8 @@ function AutoSpin()
 
         local needsWeapon = #FirstWeapons > 0 and not table.find(FirstWeapons, currentWeapon)
         local needsSecondWeapon = #SecondWeapons > 0 and not table.find(SecondWeapons, currentSecondWeapon)
-        local needsFlow = #SelectedFlowTypes > 0 and not table.find(SelectedFlowTypes, flowType) and percent < getgenv().MinSelectedFlowPercentage
+        local needsFlow = #SelectedFlowTypes > 0 and not table.find(SelectedFlowTypes, flowType)
+        if table.find(SelectedFlowTypes, flowType) then needsFlow = percent < getgenv().MinSelectedFlowPercentage end
         local needsHeight = #SelectedHeights > 0 and not table.find(SelectedHeights, MyProperHeight)
 
         if needsWeapon and tonumber(YenValue) > 2499 then
@@ -1108,6 +1116,8 @@ function AutoSpin()
                 [4] = "1000"
                 }
             game:GetService("ReplicatedStorage").RSPackageFolder.Remotes.Functions.Roll:InvokeServer(unpack(args))
+        else
+            Options.FirstWeaponsDropdown:SetValue({})
         end
         if needsFlow and tonumber(YenValue) > 2499 then
             local args = {
@@ -1115,6 +1125,8 @@ function AutoSpin()
                 [2] = true,
                 }
             game:GetService("ReplicatedStorage").RSPackageFolder.Remotes.Functions.Roll:InvokeServer(unpack(args))
+        else
+            Options.FlowTypeDropdown:SetValue({})
         end
         if needsSecondWeapon and tonumber(YenValue) > 2499 then
             local args = {
@@ -1123,6 +1135,8 @@ function AutoSpin()
                 [4] = "1000"
                 }
             game:GetService("ReplicatedStorage").RSPackageFolder.Remotes.Functions.Roll:InvokeServer(unpack(args))
+        else
+            Options.SecondWeaponsDropdown:SetValue({})
         end
         if needsHeight and tonumber(YenValue) > 2499 then
             local args = {
@@ -1130,8 +1144,10 @@ function AutoSpin()
                 [2] = true,
                 }
             game:GetService("ReplicatedStorage").RSPackageFolder.Remotes.Functions.Roll:InvokeServer(unpack(args))
+        else
+            Options.HeightsDropdown:SetValue({})
         end
-    if tonumber(YenValue) > 2499 and not needsWeapon and not needsSecondWeapon and not needsFlow then
+    if tonumber(YenValue) > 2499 and not needsWeapon and not needsSecondWeapon and not needsFlow and not needsHeight then
             table.clear(FirstWeapons)
             table.clear(SecondWeapons)
             table.clear(SelectedFlowTypes)
@@ -1272,5 +1288,6 @@ ThemeManager:ApplyToTab(Tabs['UI Settings'])
 SaveManager:LoadAutoloadConfig()
     
 getgenv().MinSelectedFlowPercentage = Options.MinFlowPercentageSlider.Value
+getgenv().KeepMoney = Options.KeepMoneySlider.Value
 --[[getgenv().MaxSelectedFlowPercentage = Options.MaxFlowPercentageSlider.Value
 getgenv().SpikePower = Options.SpikePowerSlider.Value]]
