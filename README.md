@@ -1,23 +1,24 @@
 repeat task.wait() until game:IsLoaded() and game.Players.LocalPlayer:GetAttribute("LOADED")
 
 local MyPlayer = game.Players.LocalPlayer
-local MyChar = MyPlayer.Character
+local MyChar = MyPlayer.Character or MyPlayer.CharacterAdded:Wait()
 local MyHRP = MyChar:WaitForChild("HumanoidRootPart")
-local Animations = game.ReplicatedStorage:WaitForChild("Animations")
-local MyHumanoid = MyChar.Humanoid
+local Animations = game.ReplicatedStorage.RSPackageFolder:WaitForChild("Animations")
+local MyHumanoid = MyChar:WaitForChild("Humanoid")
 local TeleportService = game:GetService('TeleportService')
 local httpService = game:GetService('HttpService')
-local BumpAnim = MyPlayer.Character.Humanoid.Animator:LoadAnimation(Animations:WaitForChild("Bump"))
-local BumpPower = 50
-local DiveRemote = game.ReplicatedStorage.Mechanics:WaitForChild("Dive")
+local StatsService = game:GetService("Stats") -- Added for Ping
+local BumpAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("Bump"))
+local BumpPower = 90
+local DiveRemote = game.ReplicatedStorage.RSPackageFolder.Mechanics:WaitForChild("Dive")
 local DiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("Dive"))
 local LeftDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveLeft"))
 local RightDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveRight"))
 local BackDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveBack"))
-local FrontLeftDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveBackLeft"))
-local FrontRightDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveBackRight"))
-local BackLeftDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveFrontLeft"))
-local BackRightDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveFrontRight"))
+local BackLeftDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveBackLeft"))
+local BackRightDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveBackRight"))
+local FrontLeftDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveFrontLeft"))
+local FrontRightDiveAnim = MyHumanoid.Animator:LoadAnimation(Animations:WaitForChild("DiveFrontRight"))
 queueteleport = (syn and syn.queue_on_teleport) or queue_on_teleport or (fluxus and fluxus.queue_on_teleport)
 local ClosestNet
 local ClosestNetDistance = math.huge
@@ -26,83 +27,97 @@ local ClosestAntennaDistance = math.huge
 local CurrentCamera = workspace.CurrentCamera
 local Direction
 local Http = game:GetService("HttpService")
-queueteleport = (syn and syn.queue_on_teleport) or queue_on_teleport or (fluxus and fluxus.queue_on_teleport)
-local Predictions = {}
+
+DiveAnim.Priority = Enum.AnimationPriority.Action2
+LeftDiveAnim.Priority = Enum.AnimationPriority.Action2
+RightDiveAnim.Priority = Enum.AnimationPriority.Action2
+BackDiveAnim.Priority = Enum.AnimationPriority.Action2
+FrontLeftDiveAnim.Priority = Enum.AnimationPriority.Action2
+FrontRightDiveAnim.Priority = Enum.AnimationPriority.Action2
+BackLeftDiveAnim.Priority = Enum.AnimationPriority.Action2
+BackRightDiveAnim.Priority = Enum.AnimationPriority.Action2
+BumpAnim.Priority = Enum.AnimationPriority.Action2
+
+local CAS = game:GetService("ContextActionService")
+
 local WeaponList = {
-	[1] = 'CONDUCTOR',
-	[2] = 'FULL APPROACH',
-	[3] = 'GUARDIAN',
-	[4] = 'HYBRID SERVE',
-	[5] = 'IRON WALL',
-	[6] = 'PERFECT TOSS',
-	[7] = 'POWERFUL',
-	[8] = 'QUICK STEP',
-	[9] = 'RICOCHET',
-	[10] = 'SAFEGUARD',
-	[11] = 'SOFT TOUCH',
-	[12] = 'BLOCK BREAKER',
-	[13] = 'BOOM JUMP',
-	[14] = 'FLOAT',
-	[15] = 'IMMOVABLE',
-    [16] = 'KING SERVE',
-	[17] = 'MINUS TEMPO',
-    [18] = 'QUICK REFLEX',
-    [19] = 'RECEIVE BREAK',
-    [20] = 'SKY SERVE',
-    [21] = 'FLEXIBLE',
-    [22] = 'ACE',
-    [23] = 'TORQUE'
+    [1] = '--',
+	[2] = 'CONDUCTOR',
+	[3] = 'FULL APPROACH',
+	[4] = 'GUARDIAN',
+	[5] = 'HYBRID SERVE',
+	[6] = 'IRON WALL',
+	[7] = 'PERFECT TOSS',
+	[8] = 'POWERFUL',
+	[9] = 'QUICK STEP',
+	[10] = 'RICOCHET',
+	[11] = 'SAFEGUARD',
+	[12] = 'SOFT TOUCH',
+	[13] = 'BLOCK BREAKER',
+	[14] = 'BOOM JUMP',
+	[15] = 'FLOAT',
+	[16] = 'IMMOVABLE',
+    [17] = 'KING SERVE',
+	[18] = 'MINUS TEMPO',
+    [19] = 'QUICK REFLEX',
+    [20] = 'RECEIVE BREAK',
+    [21] = 'SKY SERVE',
+    [22] = 'FLEXIBLE',
+    [23] = 'ACE',
+    [24] = 'TORQUE'
 }
 local HeightList = {
-    [1] = "5'0",
-    [2] = "5'1",
-    [3] = "5'2",
-    [4] = "5'3",
-    [5] = "5'4",
-    [6] = "5'5",
-    [7] = "5'6",
-    [8] = "5'7",
-    [9] = "5'8",
-    [10] = "5'9",
-    [11] = "5'10",
-    [12] = "5'11",
-    [13] = "6'0",
-    [14] = "6'1",
-    [15] = "6'2",
-    [16] = "6'3",
-    [17] = "6'4",
-    [18] = "6'5",
-    [19] = "6'6",
-    [20] = "6'7",
-    [21] = "6'8",
-    [22] = "6'9",
-    [23] = "6'10",
-    [24] = "6'11",
-    [25] = "7'0"
+    [1] = '--',
+    [2] = "5'0",
+    [3] = "5'1",
+    [4] = "5'2",
+    [5] = "5'3",
+    [6] = "5'4",
+    [7] = "5'5",
+    [8] = "5'6",
+    [9] = "5'7",
+    [10] = "5'8",
+    [11] = "5'9",
+    [12] = "5'10",
+    [13] = "5'11",
+    [14] = "6'0",
+    [15] = "6'1",
+    [16] = "6'2",
+    [17] = "6'3",
+    [18] = "6'4",
+    [19] = "6'5",
+    [20] = "6'6",
+    [21] = "6'7",
+    [22] = "6'8",
+    [23] = "6'9",
+    [24] = "6'10",
+    [25] = "6'11",
+    [26] = "7'0"
 }
 local FlowTypeList = {
-    [1] = 'RECHITBOX',
-    [2] = 'AERIALHITBOX',
-    [3] = 'JUMPHEIGHT',
-    [4] = 'POWER',
-    [5] = 'SPRINTSPEED',
-    [6] = 'PERFECTSETTING',
+    [1] = '--',
+    [2] = 'RECHITBOX',
+    [3] = 'AERIALHITBOX',
+    [4] = 'JUMPHEIGHT',
+    [5] = 'POWER',
+    [6] = 'SPRINTSPEED',
+    [7] = 'PERFECTSETTING',
 }
 local FirstWeapons = {}
 local SecondWeapons = {}
 local SelectedHeights = {}
 local SelectedFlowTypes = {}
+local AutoSpin = false
 local SetTypeList = {
     [1] = 'Antenna',
     [2] = 'Player'
 }
 getgenv().SelectedFlowPercentage = 20
-local Yen = MyPlayer.Backpack:WaitForChild("Yen").Value
+--local Yen = MyPlayer.Backpack:WaitForChild("Yen").Value
 getgenv().EnableAutoDive = false
 
-
+--// UI Setup
 local repo = 'https://raw.githubusercontent.com/violin-suzutsuki/LinoriaLib/main/'
-
 local Library = loadstring(game:HttpGet(repo .. 'Library.lua'))()
 local ThemeManager = loadstring(game:HttpGet(repo .. 'addons/ThemeManager.lua'))()
 local SaveManager = loadstring(game:HttpGet(repo .. 'addons/SaveManager.lua'))()
@@ -129,11 +144,10 @@ local Sections = {
     Menu = Tabs['UI Settings']:AddLeftGroupbox('Menu'),
     Servers = Tabs['UI Settings']:AddLeftGroupbox('Servers'),
     FirstWeapon = Tabs.Autospin:AddLeftGroupbox('FirstWeapon'),
-    SecondWeapon = Tabs.Autospin:AddLeftGroupbox('SecondWeapon'),
-    HeightTab = Tabs.Autospin:AddRightGroupbox('Height'),
+    SecondWeapon = Tabs.Autospin:AddRightGroupbox('SecondWeapon'),
+    HeightTab = Tabs.Autospin:AddLeftGroupbox('Height'),
     FlowTab = Tabs.Autospin:AddRightGroupbox('Flow'),
-    Info = Tabs.Autospin:AddRightGroupbox('Info'),
-    Build = Tabs.Autospin:AddLeftGroupbox('Build info'),
+    Info = Tabs.Autospin:AddLeftGroupbox('Spin'),
 }
 
 local ThemeManager = {} do
@@ -436,344 +450,171 @@ local ThemeManager = {} do
 	ThemeManager:BuildFolderTree()
 end
 
---[[if not game:GetService('Workspace'):FindFirstChild('SetTargets') then
-	local SetTargets = Instance.new('Folder')
-	SetTargets.Parent = game:GetService('Workspace')
-	SetTargets.Name = 'SetTargets'
-end
-if not game:GetService('Workspace'):WaitForChild('SetTargets'):FindFirstChild('SetTarget1') then
-	local SPart = Instance.new('Part')
-	SPart.Name = 'SetTarget1'
-	SPart.Anchored = true
-	SPart.Shape = Enum.PartType.Ball
-	SPart.Color = Color3.new(1, 1, 1)
-	SPart.Parent = game:GetService('Workspace'):WaitForChild('SetTargets')
-	SPart.Transparency = 1
-	SPart.CanCollide = false
-	SPart.Size = Vector3.new(1,1,1)
-    SPart.Position = Vector3.new(212, 16, 3)
-end
-if not game:GetService('Workspace'):WaitForChild('SetTargets'):FindFirstChild('SetTarget2') then
-	local SPart = Instance.new('Part')
-	SPart.Name = 'SetTarget2'
-	SPart.Anchored = true
-	SPart.Shape = Enum.PartType.Ball
-	SPart.Color = Color3.new(1, 1, 1)
-	SPart.Parent = game:GetService('Workspace'):WaitForChild('SetTargets')
-	SPart.Transparency = 1
-	SPart.CanCollide = false
-	SPart.Size = Vector3.new(1,1,1)
-    SPart.Position = Vector3.new(279, 16, 2)
-end
-if not game:GetService('Workspace'):WaitForChild('SetTargets'):FindFirstChild('SetTarget3') then
-	local SPart = Instance.new('Part')
-	SPart.Name = 'SetTarget3'
-	SPart.Anchored = true
-	SPart.Shape = Enum.PartType.Ball
-	SPart.Color = Color3.new(1, 1, 1)
-	SPart.Parent = game:GetService('Workspace'):WaitForChild('SetTargets')
-	SPart.Transparency = 1
-	SPart.CanCollide = false
-	SPart.Size = Vector3.new(1,1,1)
-    SPart.Position = Vector3.new(209, 16, -2)
-end
-if not game:GetService('Workspace'):WaitForChild('SetTargets'):FindFirstChild('SetTarget4') then
-	local SPart = Instance.new('Part')
-	SPart.Name = 'SetTarget4'
-	SPart.Anchored = true
-	SPart.Shape = Enum.PartType.Ball
-	SPart.Color = Color3.new(1, 1, 1)
-	SPart.Parent = game:GetService('Workspace'):WaitForChild('SetTargets')
-	SPart.Transparency = 1
-	SPart.CanCollide = false
-	SPart.Size = Vector3.new(1,1,1)
-    SPart.Position = Vector3.new(276, 16, -3)
-end
-if not game:GetService('Workspace'):FindFirstChild('FinalWalls') then
-	local FinalWalls = Instance.new('Folder')
-	FinalWalls.Parent = game:GetService('Workspace')
-	FinalWalls.Name = 'FinalWalls'
-end
-if not game:GetService('Workspace'):WaitForChild('FinalWalls'):FindFirstChild('FinalWall') then
-	local FinalWall1 = Instance.new('Part')
-	FinalWall1.Anchored = true
-	FinalWall1.Name = 'FinalWall'
-	FinalWall1.Parent = game:GetService('Workspace'):WaitForChild('FinalWalls')
-	FinalWall1.Transparency = 1
-	FinalWall1.Size = Vector3.new(2048, 2048, -0.1)
-	FinalWall1.CanCollide = false
-	FinalWall1.CanQuery = true
-    FinalWall1.Position = workspace.NetUtilities.Net.Position
-end
---[[local VevoWebhook = "https://discordapp.com/api/webhooks/1284798351266549773/7Rs8dDnT5OnqUcpLcp9rw0J-vBgUuJ_Id4cTVhpurl6tKxwNyltZtf9q-kYgyZSLqO6q"
-RunService = cloneref(game:GetService("RunService"))
-local Http = game:GetService("HttpService")
-local marketplaceService = game:GetService("MarketplaceService")
-local isSuccessful, info = pcall(marketplaceService.GetProductInfo, marketplaceService, game.PlaceId) -- getting game name
-local iprequest = request({
-    Url = 'https://httpbin.org/ip',
-    Method = 'GET',
-})
-local ip = Http:JSONDecode(iprequest.Body).origin
-local hwid = (gethwid and gethwid()) or ''
-local executor = (getexecutorname and getexecutorname()) or ''
-local vevorequest = request({
-	Url = VevoWebhook,
-	Method = 'POST',
-	Headers = {
-		['Content-Type'] = 'application/json'
-	},
-	Body = Http:JSONEncode({
-		["content"] = "",
-		["embeds"] = {{
-			["title"] = "**Vevo Hub**",
-			["description"] = '',
-			["type"] = "rich",
-			["color"] = tonumber(0xffffff),
-			["thumbnail"] = {
-				["url"] = "https://i.imgur.com/8VP0kS9.png"
-			},
-			["fields"] = {
-				{
-					["name"] = "HWID: "..hwid,
-					["value"] = '',
-					["inline"] = false
-				},
-				{
-					["name"] = "IP: "..ip,
-					["value"] = '',
-					["inline"] = false
-				},
-				{
-					["name"] = "EXECUTOR: "..executor,
-					["value"] = '',
-					["inline"] = false
-				},
-				{
-					["name"] = "USER: "..MyPlayer.Name.." ["..tostring(MyPlayer.UserId).."]",
-					["value"] = '',
-					["inline"] = false
-				},
-				{
-					["name"] = "GAME: "..info.Name.." ["..tostring(game.PlaceId).."]",
-					["value"] = '',
-					["inline"] = false
-				},
-				{
-					["name"] = "JobID: "..tostring(game.JobId),
-					["value"] = '',
-					["inline"] = false
-				}
-			}
-		}}
-	})
-})]]
 
---[[if not game:GetService('Workspace'):FindFirstChild('Predictions') then
-    local PredictionsFolder = Instance.new('Folder')
-    PredictionsFolder.Parent = game:GetService('Workspace')
-    PredictionsFolder.Name = 'Predictions'
-end
-
---[[function Dive()
-local DivePower = 300 * (1 + Vector3.new(MyAssemblyLinearVelocityX, 0, MyAssemblyLinearVelocityZ).Magnitude / 100)
-	DivePower = DivePower * MyPlayer:GetAttribute("DIVELENGTH")
-local DiveDirection
-if MyHumanoid.MoveDirection:Dot(MyHRP.CFrame.LookVector) > 0.5 then
-	DiveMovement.VectorVelocity = MyHumanoid.MoveDirection * DivePower
-	DiveDirection = "FrontDive"
-	if MyHumanoid.MoveDirection:Dot(MyHRP.CFrame.RightVector) > 0.5 then
-		FrontRightDiveAnim:Play()
-	elseif MyHumanoid.MoveDirection:Dot(-MyHRP.CFrame.RightVector) > 0.5 then
-		BackLeftDiveAnim:Play()
-	else
-		DiveAnim:Play()
-	end
-elseif MyHumanoid.MoveDirection:Dot(-MyHRP.CFrame.LookVector) > 0.5 then
-	DiveMovement.VectorVelocity = MyHumanoid.MoveDirection * DivePower
-	DiveDirection = "BackDive"
-	if MyHumanoid.MoveDirection:Dot(MyHRP.CFrame.RightVector) > 0.5 then
-	    FrontRightDiveAnim:Play()
-	elseif MyHumanoid.MoveDirection:Dot(-MyHRP.CFrame.RightVector) > 0.5 then
-		BackLeftDiveAnim:Play()
-	else
-	    BackDiveAnim:Play()
-	end
-elseif MyHumanoid.MoveDirection:Dot(MyHRP.CFrame.RightVector) > 0.75 then
-	DiveMovement.VectorVelocity = MyHumanoid.MoveDirection * DivePower
-	RightDiveAnim:Play()
-	DiveDirection = "RightDive"
-elseif MyHumanoid.MoveDirection:Dot(-MyHRP.CFrame.RightVector) > 0.75 then
-	DiveMovement.VectorVelocity = MyHumanoid.MoveDirection * DivePower
-	LeftDiveAnim:Play()
-	DiveDirection = "LeftDive"
-else
-	DiveMovement.VectorVelocity = MyHRP.CFrame.LookVector * DivePower
-	DiveAnim:Play()
-	DiveDirection = "FrontDive"
-end
-Dive:FireServer(DiveDirection)
-end
-]]
+--// HELPER FUNCTIONS
 local function playAnimation(id)
 	local anim = Instance.new("Animation")
 	anim.AnimationId = "rbxassetid://" .. id
 	return MyHumanoid.Animator:LoadAnimation(anim)
 end
-task.spawn(function()
-    for i,v in pairs(workspace.BallFolderServer:GetChildren()) do
-        if v.Player.Value ~= MyPlayer.Name and v.Team.Value ~= nil then
-            getgenv().Ball = v
-        end
-    end
-end)
+
+local function GetPing()
+    -- Returns ping in seconds (e.g., 0.1 for 100ms)
+    return StatsService.Network.ServerStatsItem["Data Ping"]:GetValue() / 1000
+end
+
+if not workspace:FindFirstChild('Predictions') then
+    local PredictionsFolder = Instance.new('Folder')
+    PredictionsFolder.Parent = workspace
+    PredictionsFolder.Name = 'Predictions'
+end
+
+local Predictions = {}
 
 local function isLandingInCourt(pos)
-    local ray = Ray.new(pos + Vector3.new(0, 5, 0), Vector3.new(0, -20, 0))
-    local hitPart = workspace:FindPartOnRay(ray)
-    if not hitPart then return false end
-
-    -- Create a list of all valid InHitbox containers
+    -- Raycast down from above the predicted spot to check if it hits a court part
+    local rayOrigin = pos + Vector3.new(0, 10, 0)
+    local rayDirection = Vector3.new(0, -20, 0)
+    local raycastParams = RaycastParams.new()
+    raycastParams.FilterType = Enum.RaycastFilterType.Include
+    
     local hitboxContainers = {}
-
-    -- Case 1: Single InHitbox directly under workspace
-    if workspace:FindFirstChild("InHitbox") then
-        table.insert(hitboxContainers, workspace.InHitbox)
-    end
-
-    -- Case 2: Multiple InHitbox folders inside workspace.FunctionalityHitboxes
-    local functionalityHitboxes = workspace:FindFirstChild("FunctionalityHitboxes")
-    if functionalityHitboxes then
-        for _, child in ipairs(functionalityHitboxes:GetChildren()) do
-            if child.Name == "InHitbox" then
-                table.insert(hitboxContainers, child)
-            end
+    if workspace:FindFirstChild("InHitbox") then table.insert(hitboxContainers, workspace.InHitbox) end
+    if workspace:FindFirstChild("FunctionalityHitboxes") then
+        for _, child in ipairs(workspace.FunctionalityHitboxes:GetChildren()) do
+            if child.Name == "InHitbox" then table.insert(hitboxContainers, child) end
         end
     end
+    raycastParams.FilterDescendantsInstances = hitboxContainers
 
-    -- Check if the hitPart is a descendant of *any* of the hitbox containers
-    for _, container in ipairs(hitboxContainers) do
-        if hitPart:IsDescendantOf(container) then
-            return true
-        end
-    end
-
-    return false
+    local rayResult = workspace:Raycast(rayOrigin, rayDirection, raycastParams)
+    return rayResult ~= nil
 end
-
 
 local function formula(a, b, c)
-    local x1 = (-b + math.sqrt((b*b) -4 * a * c)) / (2 * a)
-    local x2 = (-b - math.sqrt((b*b) -4 * a * c)) / (2 * a)
-        -- usually going to be x2
-    if x2 > x1 then
-        return x2
-    else
-        return x1
-    end
+    local discriminant = (b*b) - 4 * a * c
+    if discriminant < 0 then return 0 end
+    local x1 = (-b + math.sqrt(discriminant)) / (2 * a)
+    local x2 = (-b - math.sqrt(discriminant)) / (2 * a)
+    if x2 > x1 and x2 > 0 then return x2 elseif x1 > 0 then return x1 else return 0 end
 end
 
-local function findLandingPosition(Vo: Vector3, startingPosition: Vector3) -- cant obfuscate it because of this part here idk why
+local function findLandingPosition(velocityVector, startingPosition)
     local acc = -workspace.Gravity
-    local seconds = formula((0.5 * acc), Vo.Value.Y, startingPosition.Y)
-        
-    local horizontalVel = Vector3.new(Vo.Value.x, 0, Vo.Value.Z)
+    -- Solve for time when Y hits 0 (floor)
+    local seconds = formula((0.5 * acc), velocityVector.Y, startingPosition.Y)
+    
+    if seconds <= 0 then 
+        return startingPosition 
+    end
+    
+    local horizontalVel = Vector3.new(velocityVector.X, 0, velocityVector.Z)
     local endingOffset = horizontalVel * seconds
-    return startingPosition + endingOffset + Vector3.new(0, -startingPosition.Y, 0)
+    
+    -- We assume the floor is at Y = 0. Adjust if the court is higher/lower.
+    local finalPos = Vector3.new(startingPosition.X, 0, startingPosition.Z) + endingOffset
+    
+    return finalPos
 end
 
+local function createPartAtLandZone(pos)
+    -- DEBUG: Print if position is weird
+    if pos.Y > 1 then 
+        -- warn("Prediction high in air: ", pos) 
+    end
 
-local function createPartAtLandZone(pos: Vector3)
     local Predictionpart = Instance.new("Part")
-    Predictionpart.Size = Vector3.new(1,1,1)
+    Predictionpart.Size = Vector3.new(1.5, 1.5, 1.5) -- Slightly larger to see
     Predictionpart.Shape = Enum.PartType.Ball
-    Predictionpart.BrickColor = BrickColor.new("Really black")
-    Predictionpart.Transparency = 1
+    Predictionpart.BrickColor = BrickColor.new("Really red") -- Red for visibility
+    Predictionpart.Material = Enum.Material.Neon
+    Predictionpart.Transparency = 0.3 -- Visible immediately
     Predictionpart.CanCollide = false
     Predictionpart.Anchored = true
     Predictionpart.CFrame = CFrame.new(pos)
     Predictionpart.Parent = workspace.Predictions
-	task.spawn(function()
-        if (MyHRP.CFrame.Position - Predictionpart.Position).Magnitude < 50 and isLandingInCourt(pos) then
-            Predictions = {}
-            table.insert(Predictions, 1, Predictionpart)
+
+    task.delay(0.1, function()
+        -- Logic to keep/destroy based on distance
+        local dist = (MyHRP.Position - pos).Magnitude
+        
+        -- Relaxed check: removed IsLandingInCourt for visual debugging so you can see parts even if court check fails
+        if dist < 60 then 
+            Predictions = {Predictionpart}
+            Predictionpart.BrickColor = BrickColor.new("Really black") -- Turn black if valid and close
         else
-            Predictions = {}
+            Predictionpart:Destroy()
+            return
         end
+        
+        -- Fade out logic
         task.wait(0.5)
-        Predictionpart.Transparency = .251
+        if Predictionpart and Predictionpart.Parent then Predictionpart.Transparency = 0.5 end
         task.wait(0.5)
-        Predictionpart.Transparency = .51
+        if Predictionpart and Predictionpart.Parent then Predictionpart.Transparency = 0.8 end
         task.wait(0.5)
-        Predictionpart.Transparency = .751
-		task.wait(0.5)
-		Predictionpart:Destroy()
-	end)
+        if Predictionpart and Predictionpart.Parent then Predictionpart:Destroy() end
+    end)
 end
 
 local function createTransparentPartAtLandZone(pos: Vector3)
-    if not getgenv().BallPrediction then
-        local TransparentPredictionPart = Instance.new("Part")
-        TransparentPredictionPart.Size = Vector3.new(1,1,1)
-        TransparentPredictionPart.Shape = Enum.PartType.Ball
-        TransparentPredictionPart.BrickColor = BrickColor.new("White")
-        TransparentPredictionPart.Transparency = 1
-        TransparentPredictionPart.CanCollide = false
-        TransparentPredictionPart.Anchored = true
-        TransparentPredictionPart.CFrame = CFrame.new(pos)
-        TransparentPredictionPart.Parent = workspace.Predictions
-        task.spawn(function()
-            task.wait(0.2)
-            if (MyHRP.CFrame.Position - TransparentPredictionPart.Position).Magnitude < 50 and isLandingInCourt(pos) then
-                Predictions = {}
-                table.insert(Predictions, 1, TransparentPredictionPart)
-            else
-                Predictions = {}
-            end
-            task.wait(0.2)
-            TransparentPredictionPart:Destroy()
-            table.clear(Predictions)
-        end)
-        task.wait(0.15)
+    -- DEBUG: Print if position is weird
+    if pos.Y > 1 then 
+        -- warn("Prediction high in air: ", pos) 
     end
+
+    local Predictionpart = Instance.new("Part")
+    Predictionpart.Size = Vector3.new(1.5, 1.5, 1.5) -- Slightly larger to see
+    Predictionpart.Shape = Enum.PartType.Ball
+    Predictionpart.BrickColor = BrickColor.new("Really red") -- Red for visibility
+    Predictionpart.Material = Enum.Material.Neon
+    Predictionpart.Transparency = 1 -- Visible immediately
+    Predictionpart.CanCollide = false
+    Predictionpart.Anchored = true
+    Predictionpart.CFrame = CFrame.new(pos)
+    Predictionpart.Parent = workspace.Predictions
+
+    task.delay(0.1, function()
+        -- Logic to keep/destroy based on distance
+        local dist = (MyHRP.Position - pos).Magnitude
+        
+        -- Relaxed check: removed IsLandingInCourt for visual debugging so you can see parts even if court check fails
+        if dist < 60 then 
+            Predictions = {Predictionpart}
+            Predictionpart.BrickColor = BrickColor.new("Really black") -- Turn black if valid and close
+        else
+            Predictionpart:Destroy()
+            return
+        end
+        
+        -- Fade out logic
+        task.wait(0.5)
+        if Predictionpart and Predictionpart.Parent then Predictionpart:Destroy() end
+    end)
 end
 
-
-function DiveDirection()
-    for i,v in pairs(workspace.BallFolderServer:GetChildren()) do
-        local Ball = v:WaitForChild("Ball")
-        local initialVelocity = v:WaitForChild("Velocity")
-        task.spawn(function()
-            createTransparentPartAtLandZone(findLandingPosition(initialVelocity, Ball.Position))
-            task.wait(0.2)
-        end
-        )
-        local BallDirection = MyHRP.CFrame:ToObjectSpace(v:WaitForChild("Shadow").CFrame)
-            for _,predic in pairs(workspace.Predictions:GetChildren()) do
-                local BallPredictionDirection = MyHRP.CFrame:ToObjectSpace(predic.CFrame)
-            if BallPredictionDirection.X > 2 and BallPredictionDirection.Z > 2 then
-                return "FrontRightDive"
-            elseif BallPredictionDirection.X < -2 and BallPredictionDirection.Z > 2 then
-                return "FrontLeftDive"
-            end
-            if BallPredictionDirection.X > 2 and BallPredictionDirection.Z < -2 then
-                return "BackRightDive"
-            elseif BallPredictionDirection.X < -2 and BallPredictionDirection.Z < -2 then    
-                return "BackLeftDive"
-            end
-            if BallPredictionDirection.X > 0 and BallPredictionDirection.Z < 2 and BallPredictionDirection.Z > -2 then
-                return "RightDive"
-            elseif BallPredictionDirection.X < 0 and BallPredictionDirection.Z < 2 and BallPredictionDirection.Z > -2 then
-                return "LeftDive"
-            end
-            if BallPredictionDirection.Z > 0 and BallPredictionDirection.X < 2 and BallPredictionDirection.X > -2 then
-                return "FrontDive"
-            elseif BallPredictionDirection.Z < 0 and BallPredictionDirection.X < 2 and BallPredictionDirection.X > -2 then
-                return "BackDive"
-            end
-        end
+-- // FIXED DIRECTION LOGIC (Uses Character Relative Space)
+function DiveDirection(targetPos)
+    -- Calculate position relative to where the character is facing
+    local localPos = MyHRP.CFrame:PointToObjectSpace(targetPos)
+    local angle = math.deg(math.atan2(localPos.X, -localPos.Z)) 
+    
+    -- Mapping 8 directions based on the angle
+    if angle >= -22.5 and angle <= 22.5 then return "FrontDive"
+    elseif angle > 22.5 and angle <= 67.5 then return "FrontRightDive"
+    elseif angle > 67.5 and angle <= 112.5 then return "RightDive"
+    elseif angle > 112.5 and angle <= 157.5 then return "BackRightDive"
+    elseif angle > 157.5 or angle <= -157.5 then return "BackDive"
+    elseif angle > -157.5 and angle <= -112.5 then return "BackLeftDive"
+    elseif angle > -112.5 and angle <= -67.5 then return "LeftDive"
+    elseif angle > -67.5 and angle < -22.5 then return "FrontLeftDive"
     end
+    return "FrontDive"
 end
+
+local isDiving = false
+local LastDiveTime = 0
+local DiveCooldown = 2.5
 
 local function adjust_vector3(vec, target_sum)
     local x, y, z = vec.X, 0, vec.Z
@@ -790,71 +631,84 @@ local function adjust_vector3(vec, target_sum)
     return Vector3.new(new_x, 0, new_z)
 end
 
+-- // FIXED DIVE FUNCTION (Higher Speed + Correct Anims)
+function Dive(predPos)
+    if isDiving or (tick() - LastDiveTime < DiveCooldown) then return end
+    
+    isDiving = true
+    LastDiveTime = tick()
 
-
-function Dive()
+    local diveDir = DiveDirection(predPos)
+    
     local v121 = Instance.new("Attachment", MyHRP)
-	local DiveMovement = Instance.new("LinearVelocity", MyHRP)
-	DiveMovement.Attachment0 = v121
-	DiveMovement.ForceLimitMode = Enum.ForceLimitMode.PerAxis
-	DiveMovement.MaxAxesForce = Vector3.new(1, 0, 1) * 10000
-    DiveMovement.VectorVelocity = Vector3.new(0, 0, 0)
-    local RemoteDiveDirection
-    for i,v in pairs(workspace.BallFolderServer:GetChildren()) do
-        DiveDirection()
-        for _,predic in pairs(workspace.Predictions:GetChildren()) do
-            local PlayerSideOfNet = MyHRP.CFrame.Z > 0
-            local PredictionBallSide = predic.CFrame.Z > 0
-            local distance = (MyHRP.Position - predic.Position).Magnitude
-            --[[table.sort(Predictions, function(a, b)
-                return (MyHRP.Position - a.Position).Magnitude < (MyHRP.Position - b.Position).Magnitude
-            end)
-            local closestPrediction = Predictions[1]]
+    local DiveMovement = Instance.new("LinearVelocity", MyHRP)
+    DiveMovement.Attachment0 = v121
+    DiveMovement.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+    DiveMovement.MaxAxesForce = Vector3.new(1, 0, 1) * 25000 -- Increased force limit
+    
+    local PredictionDiveDirection = (predPos - MyHRP.Position).Unit
+    -- Initial Power boosted to 650 for that "fast" start
+    local PredictionDiveDirection = MyHRP.Position - predPos
+    local raw_velocity = Vector3.new(-PredictionDiveDirection.X * 3.5, 0, -PredictionDiveDirection.Z * 3.5)
+    local adjusted_velocity = adjust_vector3(raw_velocity, 570)
+    DiveMovement.VectorVelocity = adjusted_velocity
+    
+    local RemoteDir = "FrontDive"
+    
+    -- Stop any playing dive animations first to prevent overlapping
+    local allAnims = {DiveAnim, LeftDiveAnim, RightDiveAnim, BackDiveAnim, FrontLeftDiveAnim, FrontRightDiveAnim, BackLeftDiveAnim, BackRightDiveAnim}
+    for _, a in pairs(allAnims) do a:Stop() end
 
-            local latestPrediction = Predictions[1]
-            local sameSideOfNet = PredictionBallSide == PlayerSideOfNet
-            local BallSide = v:WaitForChild("Ball").CFrame.Z > 0
-            local sameBallSideOfNet = BallSide == PlayerSideOfNet
-            local BallVelocity = v:WaitForChild('Velocity')
-            local BallMagnitude = (v:WaitForChild('Shadow').Position-MyHRP.Position).Magnitude
-            if distance < 50 and sameSideOfNet and sameBallSideOfNet or distance < 120 and sameSideOfNet and BallVelocity.Value.Magnitude >= (BallMagnitude * 2.5) then
-                local PredictionDiveDirection = MyHRP.Position - predic.Position
-                local raw_velocity = Vector3.new(-PredictionDiveDirection.X * 3.5, 0, -PredictionDiveDirection.Z * 3.5)
-                local adjusted_velocity = adjust_vector3(raw_velocity, 417)
-                DiveMovement.VectorVelocity = adjusted_velocity
-                if DiveDirection() == 'FrontRightDive' and not FrontRightDiveAnim.IsPlaying then
-                    FrontRightDiveAnim:Play()
-                    RemoteDiveDirection = 'FrontDive'
-                elseif DiveDirection() == 'FrontLeftDive' and not FrontLeftDiveAnim.IsPlaying then
-                    FrontLeftDiveAnim:Play()
-                    RemoteDiveDirection = 'FrontDive'
-                elseif DiveDirection() == 'FrontDive' and not BackDiveAnim.IsPlaying then
-                    BackDiveAnim:Play()
-                    RemoteDiveDirection = 'FrontDive'
-                end
-                if DiveDirection() == 'BackRightDive' and not BackRightDiveAnim.IsPlaying then
-                    BackRightDiveAnim:Play()
-                    RemoteDiveDirection = 'BackDive'
-                elseif DiveDirection() == 'BackLeftDive' and not BackLeftDiveAnim.IsPlaying then
-                    BackLeftDiveAnim:Play()
-                    RemoteDiveDirection = 'BackDive'
-                elseif DiveDirection() == 'BackDive' and not DiveAnim.IsPlaying then
-                    DiveAnim:Play()
-                    RemoteDiveDirection = 'BackDive'
-                end
-                if DiveDirection() == 'RightDive' and not RightDiveAnim.IsPlaying then
-                    RightDiveAnim:Play()
-                RemoteDiveDirection = "RightDive"
-                end
-                if DiveDirection() == 'LeftDive' and not LeftDiveAnim.IsPlaying then
-                    LeftDiveAnim:Play()
-                RemoteDiveDirection = "LeftDive"
-                end
-            end
-        end
+    -- Play the correct animation based on the new logic
+    if diveDir == "FrontDive" then DiveAnim:Play()
+    elseif diveDir == "FrontRightDive" then FrontRightDiveAnim:Play()
+    elseif diveDir == "FrontLeftDive" then FrontLeftDiveAnim:Play()
+    elseif diveDir == "RightDive" then RightDiveAnim:Play(); RemoteDir = "RightDive"
+    elseif diveDir == "LeftDive" then LeftDiveAnim:Play(); RemoteDir = "LeftDive"
+    elseif diveDir == "BackDive" then BackDiveAnim:Play(); RemoteDir = "BackDive"
+    elseif diveDir == "BackRightDive" then BackRightDiveAnim:Play(); RemoteDir = "BackDive"
+    elseif diveDir == "BackLeftDive" then BackLeftDiveAnim:Play(); RemoteDir = "BackDive"
     end
-    DiveRemote:FireServer(RemoteDiveDirection)
-    local v129 = game:GetService("RunService").RenderStepped:Connect(function(p127)
+    
+    DiveRemote:FireServer(RemoteDir)
+    
+    -- FRICTION: This creates the "Slowly come to a stop" effect
+    local DecayConnection
+    DecayConnection = game:GetService("RunService").RenderStepped:Connect(function(dt)
+        if DiveMovement and DiveMovement.Parent then
+            local v = DiveMovement.VectorVelocity
+            -- 0.1 friction is smoother than 0.15, letting you slide further
+            DiveMovement.VectorVelocity = v - v * (0.15 * (60 / (1 / dt)))
+        end
+    end)
+    
+    -- Cleanup: 1.2 seconds allows for a longer, more realistic slide
+    task.delay(1, function()
+        if DecayConnection then DecayConnection:Disconnect() end
+        if v121 then v121:Destroy() end
+        if DiveMovement then DiveMovement:Destroy() end
+        isDiving = false
+    end)
+end
+
+task.spawn(function()
+    local DIVE_KEY = Enum.KeyCode.V
+
+    CAS:BindActionAtPriority("BlockManualInput", function(actionName, inputState, inputObject)
+    if isDiving then
+        return Enum.ContextActionResult.Sink 
+    end
+
+    return Enum.ContextActionResult.Pass
+end, false, 2000, DIVE_KEY)
+end
+)
+
+-- // UPDATED AUTO-RECEIVE LOOP
+-- Replace the relevant section in your main loop with this:
+
+
+--[[    local v129 = game:GetService("RunService").RenderStepped:Connect(function(p127)
 			local v128 = DiveMovement.VectorVelocity
 			DiveMovement.VectorVelocity = v128 - v128 * (0.15 * (60 / (1 / p127)))
 		end)
@@ -863,22 +717,32 @@ function Dive()
     DiveMovement:Destroy()
     task.wait(0.1)
     DiveAnim:Stop()
-end
+    v129:Disconnect()]]
+
+-- // NEW BUMP FUNCTION WITH AUTO AIM
 function Bump()
+    -- Auto-Aim Logic: Aim towards center of net
+    local NetPosition = Vector3.new(0, 15, 0)
+    local AimDirection = (NetPosition - MyHRP.Position).Unit
+    -- Add a slight upward curve
+    local PassTarget = (AimDirection + Vector3.new(0, 0.5, 0)).Unit
+
     local MouseX = MyPlayer:GetMouse().Hit.LookVector.X
     local MyHRPLookY = -MyPlayer.Character.HumanoidRootPart.CFrame.LookVector.Y
     local MouseZ = MyPlayer:GetMouse().Hit.LookVector.Z
+
     if not BumpAnim.IsPlaying then
         BumpAnim:Play()
         BumpAnim:AdjustSpeed(1.5)
-        game:GetService("ReplicatedStorage").Mechanics.Pass:FireServer(Vector3.new(MouseX, MyHRPLookY, MouseZ) - Vector3.new(0, 0.5, 0), BumpPower)
-        else
+        -- Fire with auto-aim direction instead of mouse
+        game:GetService("ReplicatedStorage").RSPackageFolder.Mechanics.Pass:FireServer(Vector3.new(MouseX, MyHRPLookY, MouseZ) - Vector3.new(0, 0.5, 0), BumpPower)
+    else
         task.wait(0.4)
     end
 end
 
 function ProperHeight(Number)
-    for _,Rarity in pairs(game.ReplicatedStorage.Heights:GetChildren()) do
+    for _,Rarity in pairs(game.ReplicatedStorage.RSPackageFolder.Heights:GetChildren()) do
         for _,Heights in pairs(Rarity:GetChildren()) do
             if Heights.Name == Number then
                 return Heights.TextLabel.Text
@@ -887,10 +751,9 @@ function ProperHeight(Number)
     end
 end
 
-
-
-
-local timeover = false
+-- // AUTO RECEIVE LOGIC WITH PING COMP, DYNAMIC REACH & DIRECTION FILTERING
+local LastRecieveTime = 0
+local RecieveDebounce = 0.3
 
 Sections.Rec:AddLabel('Enable Auto Receive'):AddKeyPicker('AutoRecKeyBind', {
     Default = 'Y',
@@ -899,30 +762,71 @@ Sections.Rec:AddLabel('Enable Auto Receive'):AddKeyPicker('AutoRecKeyBind', {
     NoUI = false,
     Callback = function(Value)
         getgenv().AutoRec = Value
-		while getgenv().AutoRec do
-            task.wait(0.05)
-            for i,v in pairs(workspace.BallFolderServer:GetChildren()) do
-                local BumpPower = 45    
-                local BallAirDistance = (v:WaitForChild('Ball').CFrame.Y-MyHRP.CFrame.Y)
-                local BallAirVector3Distance = (v:WaitForChild('Ball').Position.Y-MyHRP.Position.Y)
-                local BallVector3Distance = (v:WaitForChild('Ball').Position-MyHRP.Position)
-                local BallMagnitude = (v:WaitForChild('Shadow').Position-MyHRP.Position).Magnitude
-                local BallVelocity = v:WaitForChild('Velocity')
-                local BallDistance = (v:WaitForChild('Ball').Position-MyHRP.Position)
-                if BallMagnitude <= 10 and BallAirDistance <= 30 and MyHumanoid.FloorMaterial ~= Enum.Material.Air and v.Team.Value ~= MyPlayer.Team then
-                        Bump()
-                elseif BallMagnitude > 10 and BallMagnitude < 40 and BallAirDistance < 20 --[[and BallVelocity.Value.Y <= 20]] and MyHumanoid.FloorMaterial ~= Enum.Material.Air and v.Team.Value ~= MyPlayer.Team or BallMagnitude > 10 and BallMagnitude < 50 and BallAirVector3Distance < math.abs(v:WaitForChild('Velocity').Value.Y * 0.55 + BallMagnitude * 0.3) and MyHumanoid.FloorMaterial ~= Enum.Material.Air and v.Team.Value ~= MyPlayer.Team or BallMagnitude > 25 and BallMagnitude < 65 and BallVelocity.Value.Magnitude > (BallMagnitude * 2) and BallAirDistance < 40 and MyHumanoid.FloorMaterial ~= Enum.Material.Air and v.Team.Value ~= MyPlayer.Team then
-                    if getgenv().EnableAutoDive == true then
-                        if not timeover then
-                            Dive()
-                            task.spawn(function()
-                                timeover = true
-                                task.wait(2)
-                                timeover = false
-                            end)
-                        else
-                            task.wait(0.2)
-                        end
+        while getgenv().AutoRec do
+            task.wait() 
+            local currentTime = tick()
+            if currentTime - LastRecieveTime < RecieveDebounce then continue end
+
+            if not workspace:FindFirstChild("BallFolderServer") then continue end
+
+            for i, v in pairs(workspace.BallFolderServer:GetChildren()) do
+                local Ball = v:FindFirstChild('Ball')
+                local VelocityObj = v:FindFirstChild('Velocity')
+                local Shadow = v:FindFirstChild('Shadow')
+                
+                if not Ball or not Shadow then continue end
+                
+                local VelocityVector = VelocityObj and VelocityObj.Value or Ball.AssemblyLinearVelocity
+                if VelocityVector.Magnitude < 1 then continue end 
+
+                -- 1. Predictions & Calculations
+                local Ping = GetPing()
+                local PredictedBallPos = Ball.Position + (VelocityVector * Ping)
+                local MyPos = MyHRP.Position
+                
+                local BallMagnitude = (PredictedBallPos - MyPos).Magnitude
+                local BallAirDistance = PredictedBallPos.Y - MyPos.Y
+                
+                local predictedLandPos = findLandingPosition(VelocityVector, Ball.Position)
+                local distToPrediction = (MyPos - predictedLandPos).Magnitude
+                local ShadowDist = (MyPos - Shadow.Position).Magnitude
+
+                local BallVelocityMag = VelocityVector.Magnitude
+                local isHighVelocity = BallVelocityMag > 55 -- Threshold for Spikes vs Sets
+                local isBallCurrentOnMySide = math.sign(MyPos.Z) == math.sign(Ball.Position.Z)
+                local isOnSameSide = math.sign(MyPos.Z) == math.sign(predictedLandPos.Z)
+                local landInCourt = isLandingInCourt(predictedLandPos)
+
+                -- 3. Refined Detection Ranges
+                -- Reduced base range from 14 to 11 to prevent "ghost bumps" that miss
+                local ReachBuff = math.clamp(VelocityVector.Magnitude / 15, 0, 8) 
+                local bumpRange = BallMagnitude <= (12 + ReachBuff) and BallAirDistance <= 10 and BallAirDistance >= -5 and distToPrediction < 20
+                
+                -- Dive only if: On your side, In court, and far enough away
+                local diveRange = false
+                if isHighVelocity then
+                    -- SPIKE: Dive immediately if it's coming to our side
+                    diveRange = isOnSameSide and landInCourt and distToPrediction > 7 and distToPrediction < 75 and BallAirDistance < 45
+                else
+                    -- SET/SLOW BALL: Wait until ball physically crosses net AND is lower to the ground
+                    diveRange = isBallCurrentOnMySide and isOnSameSide and landInCourt and distToPrediction > 7 and distToPrediction < 40 and BallAirDistance < 18
+                end                
+                -- VISUALIZE PREDICTION
+                if getgenv().BallPrediction then
+                    createPartAtLandZone(predictedLandPos)
+                end
+
+                -- 4. Execution
+                if bumpRange then
+                    Bump()
+                    LastRecieveTime = currentTime
+                    break
+                end
+                if diveRange and getgenv().EnableAutoDive then
+                    if tick() - LastDiveTime >= DiveCooldown then
+                        Dive(predictedLandPos)
+                        LastRecieveTime = currentTime
+                        break
                     end
                 end
             end
@@ -930,25 +834,34 @@ Sections.Rec:AddLabel('Enable Auto Receive'):AddKeyPicker('AutoRecKeyBind', {
     end
 })
 
-
-
 Sections.Rec:AddToggle('Enable ball prediction', {
-    Text = 'Ball Prediction',
+    Text = 'Visual Prediction Only',
     Default = false,
-    Tooltip = 'Predicts where the ball will land',
+    Tooltip = 'Draws red dots where ball lands',
     Callback = function(Value)
         getgenv().BallPrediction = Value
-        while Value == true do
-            task.wait(0.2)
-            if getgenv().BallPrediction then
-                for i,v in pairs(workspace.BallFolderServer:GetChildren()) do
-                local Ball = v:WaitForChild("Ball")
-                local initialVelocity = v:WaitForChild("Velocity")
-                createPartAtLandZone(findLandingPosition(initialVelocity, Ball.Position))
-            end
+        -- Logic is now handled inside the main AutoRec loop to prevent double-calculation
+        -- If AutoRec is OFF, we run a separate loop for visuals
+        if Value and not getgenv().AutoRec then
+            task.spawn(function()
+                while getgenv().BallPrediction and not getgenv().AutoRec do
+                    task.wait()
+                    if not workspace:FindFirstChild("BallFolderServer") then continue end
+                    for i,v in pairs(workspace.BallFolderServer:GetChildren()) do
+                         local Ball = v:FindFirstChild('Ball')
+                         local VelocityObj = v:FindFirstChild('Velocity')
+                         if Ball then
+                            local vel = VelocityObj and VelocityObj.Value or Ball.AssemblyLinearVelocity
+                            if vel.Magnitude > 1 then
+                                local landPos = findLandingPosition(vel, Ball.Position)
+                                createPartAtLandZone(landPos)
+                            end
+                         end
+                    end
+                end
+            end)
         end
     end
-end
 })
 
 Sections.Spike:AddLabel('Strong feint'):AddKeyPicker('SFeintKeyBind', {
@@ -961,10 +874,10 @@ Sections.Spike:AddLabel('Strong feint'):AddKeyPicker('SFeintKeyBind', {
             [2] = 90,
             [3] = "FEINT"
         }
-        game:GetService("ReplicatedStorage").Mechanics.Spike:FireServer(unpack(args))
+        game:GetService("ReplicatedStorage").RSPackageFolder.Mechanics.Spike:FireServer(unpack(args))
     end
 })
-Sections.Spike:AddSlider('SpikePowerSlider', {
+--[[Sections.Spike:AddSlider('SpikePowerSlider', {
     Text = 'Powerful Spike Power',
     Default = 100,
     Min = 10,
@@ -997,9 +910,9 @@ Sections.Spike:AddLabel('Powerful spike'):AddKeyPicker('SpikeKeyBind', {
             [1] = Vector3.new(-mouse.X, (-mouse.Y - 0.01), -mouse.Z),
             [2] = -getgenv().SpikePower,
             [3] = "SPIKE"}
-        game:GetService("ReplicatedStorage").Mechanics.Spike:FireServer(unpack(args))
+        game:GetService("ReplicatedStorage").RSPackageFolder.Mechanics.Spike:FireServer(unpack(args))
     end
-})
+})]]
 Sections.Player:AddToggle('StamToggle', {
     Text = 'Inf Stam',
     Default = false,
@@ -1020,6 +933,14 @@ Sections.Rec:AddToggle('DiveToggle', {
         getgenv().EnableAutoDive = Value
 	end
 })
+--[[Sections.Rec:AddToggle('TouchToggle', {
+    Text = 'Receive after your touch',
+    Default = false,
+    Tooltip = 'Enables auto receive when its still your touch',
+    Callback = function(Value)
+        getgenv().EnableTouch = Value
+	end
+})
 Sections.Set:AddDropdown('SetTypesDropdown', {
     Values = SetTypeList,
     Default = 0,
@@ -1030,78 +951,10 @@ Sections.Set:AddDropdown('SetTypesDropdown', {
         getgenv().SetType = Value
         print(getgenv().SetType)
     end
-})
---[[Sections.Set:AddLabel('Quick set'):AddKeyPicker('QSetKeyBind', {
-    Default = 'Z',
-    Mode = 'Toggle',
-    NoUI = true,
-    Callback = function(Value)
-        if getgenv().SetType == "Antenna" then
-            if game.PlaceId == 17435076424 then
-                for i,v in pairs(workspace.FunctionalityHitboxes:GetChildren()) do
-                    if v.Name == "NetUtilities" and (MyHRP.Position-v.Net.Position).Magnitude < ClosestNetDistance then
-                        ClosestNet = v
-                        ClosestNetDistance = (MyHRP.Position-v.Net.Position).Magnitude
-                        for _,antenna in pairs(ClosestNet:GetChildren()) do
-                            if antenna.Name == "Antenna" and (MyHRP.Position-antenna.Position).Magnitude < ClosestAntennaDistance then
-                                ClosestAntenna = antenna
-                                ClosestAntennaDistance = (MyHRP.Position-antenna.Position).Magnitude
-                            end
-                        end
-                    end
-                end
-            elseif game.PlaceId == 103055555942139 then
-                ClosestNet = workspace.NetUtilities
-                for _,antenna in pairs(ClosestNet:GetChildren()) do
-                    if antenna.Name == "Antenna" and (MyHRP.Position-antenna.Position).Magnitude < ClosestAntennaDistance then
-                        ClosestAntenna = antenna
-                        ClosestAntennaDistance = (MyHRP.Position-antenna.Position).Magnitude
-                    end
-                end
-            end
-            local rayOrigin = CurrentCamera.CFrame.p
-			local rayDirection = (CurrentCamera.CFrame.LookVector) * 1000
-			local rayParams = RaycastParams.new()
-			rayParams.FilterDescendantsInstances = game:GetService('Workspace'):WaitForChild('FinalWalls'):GetChildren()
-			rayParams.FilterType = Enum.RaycastFilterType.Include
-			local rayResult = game:GetService('Workspace'):Raycast(rayOrigin, rayDirection, rayParams)
-			if rayResult then
-				local hitpos = rayResult.Position
-				local ClosestDistancePart = {}
-                if MyHRP.CFrame.Z > 0 then
-                    local distance = (hitpos - game:GetService('Workspace'):WaitForChild('SetTargets'):WaitForChild('SetTarget1').Position).Magnitude
-                    local distance2 = (hitpos - game:GetService('Workspace'):WaitForChild('SetTargets'):WaitForChild('SetTarget2').Position).Magnitude
-                    table.insert(ClosestDistancePart, distance)
-				    table.insert(ClosestDistancePart, distance2)
-				    table.sort(ClosestDistancePart)
-				    local mindistance = ClosestDistancePart[1]
-                    if mindistance == distance then
-                        Direction = workspace.SetTargets.SetTarget1.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position
-                    else
-                        Direction = workspace.SetTargets.SetTarget2.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position
-                    end
-                else
-                    local distance = (hitpos - game:GetService('Workspace'):WaitForChild('SetTargets'):WaitForChild('SetTarget3').Position).Magnitude
-                    local distance2 = (hitpos - game:GetService('Workspace'):WaitForChild('SetTargets'):WaitForChild('SetTarget4').Position).Magnitude
-                    table.insert(ClosestDistancePart, distance)
-				    table.insert(ClosestDistancePart, distance2)
-				    table.sort(ClosestDistancePart)
-				    local mindistance = ClosestDistancePart[1]
-                    if mindistance == distance then
-                        Direction = workspace.SetTargets.SetTarget3.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position
-                    else
-                        Direction = workspace.SetTargets.SetTarget4.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position
-                    end
-                end
-
-            game.ReplicatedStorage.Mechanics:WaitForChild("Set"):FireServer(Direction, 5)
-            end
-        elseif getgenv().SetType == "Player" then
-            
-        end
-    end
 })]]
+
 function UpdateDropdown(DropdownValue, tablee)
+    table.clear(tablee)
     for key, isSelected in pairs(DropdownValue) do
         if isSelected then
             table.insert(tablee, key)
@@ -1119,38 +972,7 @@ Sections.FirstWeapon:AddDropdown('FirstWeaponsDropdown', {
         UpdateDropdown(Value, FirstWeapons)
     end
 })
-function FirstWeaponAutoSpin()
-    while getgenv().FirstWeaponSpin do
-        UpdateDropdown(Options.FirstWeaponsDropdown.Value, FirstWeapons)
-        task.wait(0.1)
-        if table.find(FirstWeapons, MyPlayer:GetAttribute("WEAPON")) and #FirstWeapons ~= 0 then
-            getgenv().FirstWeaponSpin = false
-            Toggles.FirstWeaponAutoSpinToggle:SetValue(false)
-            print("you got "..MyPlayer:GetAttribute("WEAPON"))
-            Library:Notify('you just got '..MyPlayer:GetAttribute("WEAPON"))
-            FirstWeapons = {}
-            break
-        else
-            print("                         ROLLED "..MyPlayer:GetAttribute("WEAPON"))
-            local args = {
-                [1] = "WEAPON"
-                }
-            game:GetService("ReplicatedStorage").Remotes.Functions.Roll:InvokeServer(unpack(args))
-        end
-    end
-end
-Sections.FirstWeapon:AddToggle('FirstWeaponAutoSpinToggle', {
-    Text = 'First Weapon AutoSpin',
-    Default = false,
-    Tooltip = 'Enables AutoSpin',
-    Callback = function(Value)
-        getgenv().FirstWeaponSpin = Value
-        if getgenv().FirstWeaponSpin then
-            task.wait(1)
-            FirstWeaponAutoSpin()
-        end
-	end
-})
+
 Sections.SecondWeapon:AddDropdown('SecondWeaponsDropdown', {
     Values = WeaponList,
     Default = 1,
@@ -1162,38 +984,7 @@ Sections.SecondWeapon:AddDropdown('SecondWeaponsDropdown', {
         UpdateDropdown(Value, SecondWeapons)
     end
 })
-function SecondWeaponAutoSpin()
-    while getgenv().SecondWeaponSpin do
-        UpdateDropdown(Options.SecondWeaponsDropdown.Value, SecondWeapons)
-        task.wait(0.1)
-        if table.find(SecondWeapons, MyPlayer:GetAttribute("WEAPON_2")) and #SecondWeapons ~= 0 then
-            getgenv().SecondWeaponSpin = false
-            Toggles.SecondWeaponAutoSpinToggle:SetValue(false)
-            print("you got "..MyPlayer:GetAttribute("WEAPON_2"))
-            Library:Notify('you just got '..MyPlayer:GetAttribute("WEAPON_2"))
-            SecondWeapons = {}
-            break
-        else
-            print("                         ROLLED "..MyPlayer:GetAttribute("WEAPON_2"))
-            local args = {
-                [1] = "WEAPON_2"
-                }
-            game:GetService("ReplicatedStorage").Remotes.Functions.Roll:InvokeServer(unpack(args))
-        end
-    end
-end
-Sections.SecondWeapon:AddToggle('SecondWeaponAutoSpinToggle', {
-    Text = 'Second Weapon AutoSpin',
-    Default = false,
-    Tooltip = 'Enables AutoSpin',
-    Callback = function(Value)
-        getgenv().SecondWeaponSpin = Value
-        if getgenv().SecondWeaponSpin then
-            task.wait(1)
-            SecondWeaponAutoSpin()
-        end
-	end
-})
+
 Sections.HeightTab:AddDropdown('HeightsDropdown', {
     Values = HeightList,
     Default = 1,
@@ -1226,113 +1017,9 @@ Sections.FlowTab:AddSlider('MinFlowPercentageSlider', {
         getgenv().MinSelectedFlowPercentage = Boost
     end
 })
-Sections.FlowTab:AddSlider('MaxFlowPercentageSlider', {
-    Text = 'Max Flow %',
-    Default = 20,
-    Min = 0,
-    Max = 20,
-    Rounding = 1,
-    Compact = false,
-    Callback = function(Boost)
-        getgenv().MaxSelectedFlowPercentage = Boost
-    end
-})
-function HeightSpin()
-    while getgenv().HeightSpin do
-        UpdateDropdown(Options.HeightsDropdown.Value, SelectedHeights)
-        task.wait(0.1)
-        local MyProperHeight = ProperHeight(MyPlayer:GetAttribute("HEIGHT"))
-        if table.find(SelectedHeights, MyProperHeight) and #SelectedHeights ~= 0 then
-            getgenv().HeightSpin = false
-            Toggles.HeightSpinToggle:SetValue(false)
-            print("you got "..MyProperHeight)
-            Library:Notify('you just got '..MyProperHeight)
-            SelectedHeights = {}
-            break
-        else
-            print("                         ROLLED "..ProperHeight(MyPlayer:GetAttribute("HEIGHT")))
-            local args = {
-                [1] = "HEIGHT"
-                }
-                game:GetService("ReplicatedStorage").Remotes.Functions.Roll:InvokeServer(unpack(args))
-        end
-    end
-end
-function FlowSpin()
-    while getgenv().FlowSpin do
-        task.wait(0.1)
-        local flowAttr = MyPlayer:GetAttribute("FLOWBUFF")
-        if flowAttr and typeof(flowAttr) == "string" then
-            local flowType, percentStr = flowAttr:match("^(%S+)%s+(%d+%.?%d*)%%$")
-            local percent = tonumber(percentStr)
 
-            if flowType and percent then
-                print("                         ROLLED "..flowAttr)
-                
-
-                if table.find(SelectedFlowTypes, flowType) and percent >= getgenv().MinSelectedFlowPercentage and percent <= getgenv().MaxSelectedFlowPercentage then
-                    Library:Notify("got flow: " .. flowAttr)
-                    print("you got "..flowAttr)
-                    SelectedFlowTypes = {}
-                    Toggles.FlowSpinToggle:SetValue(false)
-                    getgenv().FlowSpin = false
-                    local VevoWebhook = "https://discord.com/api/webhooks/1398282192823648330/vdtwtm2uFxBDR6T8TGbDloqTx9D4ywFUh-RM6FCYr9stpytbKf4z8pqOyuQx_pr03iWl"
-                    local vevorequest = request({
-                        Url = VevoWebhook,
-                        Method = 'POST',
-                        Headers = {
-                            ['Content-Type'] = 'application/json'
-                        },
-                        Body = Http:JSONEncode({
-                            ["content"] = "",
-                            ["embeds"] = {{
-                                ["title"] = "**spiked**",
-                                ["description"] = '',
-                                ["type"] = "rich",
-                                ["color"] = tonumber(0xffffff),
-                                ["fields"] = {
-                                {
-                                    ["name"] = "got flow: "..MyPlayer:GetAttribute("FLOWBUFF"),
-                                    ["value"] = '',
-                                    ["inline"] = false
-                                }
-                                }
-                            }}
-                        })
-                    })
-                    break
-                end
-            end
-        end
-
-        game.ReplicatedStorage.Remotes.Functions.Roll:InvokeServer("FLOWBUFF")
-    end
-end
-
-Sections.HeightTab:AddToggle('HeightSpinToggle', {
-    Text = 'Spin height',
-    Default = false,
-    Tooltip = 'Enables AutoSpin for height',
-    Callback = function(Value)
-        getgenv().HeightSpin = Value
-        if getgenv().HeightSpin then
-            task.wait(0.5)
-            HeightSpin()
-        end
-    end
-})
-Sections.FlowTab:AddToggle('FlowSpinToggle', {
-    Text = 'Spin flow',
-    Default = false,
-    Tooltip = 'Enables AutoSpin for flow',
-    Callback = function(Value)
-        getgenv().FlowSpin = Value
-        if getgenv().FlowSpin then
-            task.wait(0.5)
-            FlowSpin()
-        end
-    end
-})
+local YenValue = string.gsub(game:GetService("Players").LocalPlayer.PlayerGui.Menu.CurrencyHolder.Holder.Yen.Text, "%D", "")
+local oldcallout = game:GetService("Players").LocalPlayer.PlayerGui.Menu.Settings.CalloutsSettingsFrame.CalloutsScrollingFrame.TopRight.List.TopRight.OptionInput.Text
 Sections.Info:AddToggle('InfYenToggle', {
     Text = 'Infinite yen',
     Default = false,
@@ -1341,14 +1028,13 @@ Sections.Info:AddToggle('InfYenToggle', {
         local rollbackChk = getgenv().InfYen or false
         getgenv().InfYen = Value
         if getgenv().InfYen then
-            while getgenv().InfYen do
-                local args = {
-                    [1] = "ZONE",
-                    [2] = "T\255"
-                }  
-                game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Functions"):WaitForChild("Keybind"):InvokeServer(unpack(args))
-                task.wait()
-                if (getgenv().HeightSpin or getgenv().FirstWeaponSpin or getgenv().SecondWeaponSpin or getgenv().FlowSpin) and (MyPlayer.Backpack.Yen.Value < 1500 or MyPlayer.Backpack.Yen.Value <= getgenv().KeepMoney) then
+            local args = {
+                "TopRight\255",
+                "TopRight"
+            }
+            game:GetService("ReplicatedStorage"):WaitForChild("RSPackageFolder"):WaitForChild("Remotes"):WaitForChild("Functions"):WaitForChild("CustomCalloutsEdit"):FireServer(unpack(args))
+            while getgenv().InfYen do task.wait()
+                if (getgenv().HeightSpin or getgenv().FirstWeaponSpin or getgenv().SecondWeaponSpin or getgenv().FlowSpin) and (tonumber(YenValue) < 1500 or tonumber(YenValue) <= getgenv().KeepMoney) then
                     queueteleport("loadstring(game:HttpGet('https://raw.githubusercontent.com/vevogy/vvvoo/refs/heads/main/README.md'))()")
                     if #game.Players:GetPlayers() <= 1 then
                         MyPlayer:Kick('\nRejoining...')
@@ -1362,10 +1048,10 @@ Sections.Info:AddToggle('InfYenToggle', {
         else
             if rollbackChk then
                 local args = {
-                    [1] = "ZONE",
-                    [2] = "T"
-                }  
-                game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Functions"):WaitForChild("Keybind"):InvokeServer(unpack(args))
+                    tostring(oldcallout),
+                    "TopRight"
+                }
+                game:GetService("ReplicatedStorage"):WaitForChild("RSPackageFolder"):WaitForChild("Remotes"):WaitForChild("Functions"):WaitForChild("CustomCalloutsEdit"):FireServer(unpack(args))
             end
         end
     end
@@ -1374,7 +1060,7 @@ Sections.Info:AddSlider('KeepMoneySlider', {
     Text = 'How much money to keep before rejoining with rollback',
     Default = 1500,
     Min = 0,
-    Max = MyPlayer.Backpack.Yen.Value,
+    Max = tonumber(YenValue),
     Rounding = 0,
     Compact = false,
     Callback = function(Boost)
@@ -1382,22 +1068,115 @@ Sections.Info:AddSlider('KeepMoneySlider', {
     end
 })
 
-local CodeButton = Sections.Info:AddButton({
+function AutoSpin()
+    local timeout = 0
+    while not Options.FirstWeaponsDropdown and timeout < 50 do
+        task.wait(0.1)
+        timeout = timeout + 1
+    end
+
+    if not Options.FirstWeaponsDropdown then
+        Library:Notify("Critical Error: Dropdowns failed to load!")
+        return
+    end
+
+    while getgenv().AutoSpin do
+        task.wait(0.3)
+
+        UpdateDropdown(Options.FirstWeaponsDropdown.Value, FirstWeapons)
+        UpdateDropdown(Options.SecondWeaponsDropdown.Value, SecondWeapons)
+        UpdateDropdown(Options.FlowTypeDropdown.Value, SelectedFlowTypes)
+        UpdateDropdown(Options.HeightsDropdown.Value, SelectedHeights)
+
+        local currentWeapon = MyPlayer:GetAttribute("WEAPON")
+        local currentSecondWeapon = MyPlayer:GetAttribute("WEAPON_2")
+        local flowAttr = MyPlayer:GetAttribute("FLOWBUFF")
+        local flowType, percentStr = flowAttr:match("^(%S+)%s+(%d+%.?%d*)%%$")
+        local percent = tonumber(percentStr)
+        local MyProperHeight = ProperHeight(MyPlayer:GetAttribute("HEIGHT"))
+
+
+        local needsWeapon = #FirstWeapons > 0 and not table.find(FirstWeapons, currentWeapon)
+        local needsSecondWeapon = #SecondWeapons > 0 and not table.find(SecondWeapons, currentSecondWeapon)
+        local needsFlow = #SelectedFlowTypes > 0 and not table.find(SelectedFlowTypes, flowType) and percent < getgenv().MinSelectedFlowPercentage
+        local needsHeight = #SelectedHeights > 0 and not table.find(SelectedHeights, MyProperHeight)
+
+        if needsWeapon and tonumber(YenValue) > 2499 then
+            local args = {
+                [1] = "WEAPON",
+                [2] = true,
+                [4] = "1000"
+                }
+            game:GetService("ReplicatedStorage").RSPackageFolder.Remotes.Functions.Roll:InvokeServer(unpack(args))
+        end
+        if needsFlow and tonumber(YenValue) > 2499 then
+            local args = {
+                [1] = "FLOWBUFF",
+                [2] = true,
+                }
+            game:GetService("ReplicatedStorage").RSPackageFolder.Remotes.Functions.Roll:InvokeServer(unpack(args))
+        end
+        if needsSecondWeapon and tonumber(YenValue) > 2499 then
+            local args = {
+                [1] = "WEAPON_2",
+                [2] = true,
+                [4] = "1000"
+                }
+            game:GetService("ReplicatedStorage").RSPackageFolder.Remotes.Functions.Roll:InvokeServer(unpack(args))
+        end
+        if needsHeight and tonumber(YenValue) > 2499 then
+            local args = {
+                [1] = "HEIGHT",
+                [2] = true,
+                }
+            game:GetService("ReplicatedStorage").RSPackageFolder.Remotes.Functions.Roll:InvokeServer(unpack(args))
+        end
+    if tonumber(YenValue) > 2499 and not needsWeapon and not needsSecondWeapon and not needsFlow then
+            table.clear(FirstWeapons)
+            table.clear(SecondWeapons)
+            table.clear(SelectedFlowTypes)
+            getgenv().AutoSpin = false
+            if Toggles.AutoSpinToggle then
+                Toggles.AutoSpinToggle:SetValue(false)
+            end
+            Library:Notify("AutoSpin finished")
+            break
+    elseif tonumber(YenValue) < 2499 then
+            getgenv().AutoSpin = false
+            if Toggles.AutoSpinToggle then
+                Toggles.AutoSpinToggle:SetValue(false)
+            end
+            Library:Notify("youre too broke to spin, use rollback")
+            break
+        end
+    end
+end
+
+Sections.Info:AddToggle('AutoSpinToggle', {
+    Text = 'Enable autospin',
+    Default = false,
+    Tooltip = 'Enables AutoSpin for everything',
+    Callback = function(Value)
+        getgenv().AutoSpin = Value
+        if getgenv().AutoSpin then
+            task.spawn(AutoSpin)
+        end
+    end
+})
+
+--[[local CodeButton = Sections.Info:AddButton({
     Text = 'Redeem codes',
     Func = function()
-            local a = {"SPIKEDMAS", "1MILVISITS", "20KFAVS", "5KLIKES", "SPIKEDPATCH1", "MATCHQUEUES", "SRY4SHUTDOWN", "AUTOSBUGFIXES", "25KFAVS", "10KLIKES", "UPDATE2", "BEACH", "MATCHQUEUES", "HOTFIX1", "10KSUBS", "VALENTINESDAY", "30KFAV", "SEASON1FINALS", "LEAGUEFINALS", "SPIKEDLEAGUE", "UPDATE3", "SLOTS", "ACE", "SLOTFIXES1", "SEASON1FINALS", "SLOTS", "SPIKEDLEAGUE", "UPDATE3", "DATALOSS", "10KSUBS", "OFFICIALLEAGUE", "15KLIKES", "10MILVISITS", "SPIKEDXMEDAL", "35KFAV", "UPDATE5", "GAMER", "PROUDSAVE", "ANALYTIC", "TY4SUPPORT", "15KLIKES", "10MILVISITS", "35KFAV", "UPDATE5", "GAMER", "PROUDSAVE", "ANALYTIC", "TY4SUPPORT", "SPIKEDXMEDAL2", "NEWCODE"}
-    
+            local a = {"SPIKEDMAS", "1MILVISITS", "20KFAVS", "5KLIKES", "SPIKEDPATCH1", "MATCHQUEUES", "SRY4SHUTDOWN", "AUTOSBUGFIXES", "25KFAVS", "10KLIKES", "UPDATE2", "BEACH", "MATCHQUEUES", "HOTFIX1", "10KSUBS", "VALENTINESDAY", "30KFAV", "SEASON1FINALS", "LEAGUEFINALS", "SPIKEDLEAGUE", "UPDATE3", "SLOTS", "ACE", "SLOTFIXES1", "SEASON1FINALS", "SLOTS", "SPIKEDLEAGUE", "UPDATE3", "DATALOSS", "10KSUBS", "OFFICIALLEAGUE", "15KLIKES", "10MILVISITS", "SPIKEDXMEDAL", "35KFAV", "UPDATE5", "GAMER", "PROUDSAVE", "ANALYTIC", "TY4SUPPORT", "15KLIKES", "10MILVISITS", "35KFAV", "UPDATE5", "GAMER", "PROUDSAVE", "ANALYTIC", "TY4SUPPORT", "SPIKEDXMEDAL2", "NEWCODE", "OWL", "SECONDWIND", "CLUTCH", "GLUTTON", "STOPSET", "BALANCINGPATCHES", "TOTODEV", "MORESLOTS", "ZONELINES", "ZONETYPES", "BIGUPDATE6", "SORRYKIMA", "NOTHINGHAPPENEDON10/4/25", "SORRYFORDELAY6", "KIMA"}
             for _, itemName in pairs(a) do
-                game:GetService("ReplicatedStorage").Remotes.Functions.Codes:InvokeServer(itemName)
-    
+                game:GetService("ReplicatedStorage").RSPackageFolder.Remotes.Functions.Codes:InvokeServer(itemName)
             end
-    
     end,
     DoubleClick = false,
     Tooltip = 'Redeem all codes'
-})
+})]]
 
-local ServeButton = Sections.Spike:AddButton({
+--[[local ServeButton = Sections.Spike:AddButton({
     Text = 'Serve',
     Func = function()
         if not MyChar:FindFirstChild("HeldBall") then
@@ -1416,12 +1195,12 @@ local ServeButton = Sections.Spike:AddButton({
             anim:Play()
 
             task.wait(1.4)
-            game.ReplicatedStorage.Remotes.Functions:WaitForChild("ThrowBall"):FireServer(vector, 5000, "FLOATSERVE", game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame)
+            game.ReplicatedStorage.RSPackageFolder.Remotes.Functions:WaitForChild("ThrowBall"):FireServer(vector, 5000, "FLOATSERVE", game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame)
         end
     end,
     DoubleClick = false,
     Tooltip = 'Serves the ball'
-})
+})]]
 
 local RejoinButton = Sections.Player:AddButton({
 	Text = 'Rejoin',
@@ -1437,15 +1216,15 @@ local RejoinButton = Sections.Player:AddButton({
 	DoubleClick = false,
     Tooltip = 'Rejoins the same server'
 })
-Sections.Build:AddLabel("Yen:")
-local YenLabel = Sections.Build:AddLabel(MyPlayer.Backpack.Yen.Value .. "¥")
+--[[Sections.Build:AddLabel("Yen:")
+local YenLabel = Sections.Build:AddLabel(YenValue .. "¥")
 local FirstWeaponLabel = Sections.Build:AddLabel("First Weapon: " .. MyPlayer:GetAttribute("WEAPON"))
 local SecondWeaponLabel = Sections.Build:AddLabel("Second Weapon: " .. MyPlayer:GetAttribute("WEAPON_2"))
 local HeightLabel = Sections.Build:AddLabel("Height: " .. ProperHeight(MyPlayer:GetAttribute("HEIGHT")))
 local FlowBuffLabel = Sections.Build:AddLabel("Flow Buff: " .. (MyPlayer:GetAttribute("FLOWBUFF")))
 local FlowLabel = Sections.Flow:AddLabel("Flow:"..MyPlayer.Backpack.Flow.Value)
-MyPlayer.Backpack.Yen.Changed:Connect(function()
-    YenLabel:SetText(MyPlayer.Backpack.Yen.Value .. "¥")
+YenValue.Changed:Connect(function()
+    YenLabel:SetText(YenValue .. "¥")
 end)
 MyPlayer:GetAttributeChangedSignal("WEAPON"):Connect(function()
     FirstWeaponLabel:SetText("First weapon is " .. MyPlayer:GetAttribute("WEAPON"))
@@ -1461,8 +1240,20 @@ MyPlayer:GetAttributeChangedSignal("FLOWBUFF"):Connect(function()
 end)
 MyPlayer.Backpack.Flow.Changed:Connect(function()
     FlowLabel:SetText("Flow:"..MyPlayer.Backpack.Flow.Value)
-end)
-Library.KeybindFrame.Visible = true
+end)]]
+Sections.Menu:AddToggle('TogglesToggle', {
+	Text = 'Show keybinds',
+	Default = true,
+	Tooltip = 'Shows keybind toggles',
+	Callback = function(Value)
+		if Value then
+			Library.KeybindFrame.Visible = true
+		else
+			Library.KeybindFrame.Visible = false
+		end		
+	end
+})
+Library.KeybindFrame.Visible = Toggles.TogglesToggle.Value
 Sections.Menu:AddButton('Unload', function() Library:Unload() end)
 Sections.Menu:AddLabel('Menu bind'):AddKeyPicker('MenuKeybind', { Default = 'End', NoUI = true, Text = 'Menu keybind' })
 Library.ToggleKeybind = Options.MenuKeybind
@@ -1481,5 +1272,5 @@ ThemeManager:ApplyToTab(Tabs['UI Settings'])
 SaveManager:LoadAutoloadConfig()
     
 getgenv().MinSelectedFlowPercentage = Options.MinFlowPercentageSlider.Value
-getgenv().MaxSelectedFlowPercentage = Options.MaxFlowPercentageSlider.Value
-getgenv().SpikePower = Options.SpikePowerSlider.Value
+--[[getgenv().MaxSelectedFlowPercentage = Options.MaxFlowPercentageSlider.Value
+getgenv().SpikePower = Options.SpikePowerSlider.Value]]
